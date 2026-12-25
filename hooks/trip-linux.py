@@ -18,6 +18,8 @@ state = {"is_open": True, "trouble": ""}
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
+    timeout = 1  # browsers open spare connections that say nothing, and those must not hold up a click
+
     def answer(self, code, body=b""):
         self.send_response(code)
         self.send_header("Content-Type", "text/html; charset=utf-8")
