@@ -56,3 +56,16 @@ Press the switch above the prompt. The app fades out and the tiles bloom into pa
 - `hooks/trip.cs`: the trip? visual. Raise the number in `TRIP` in `register.tsx` after a change, so it gets built again.
 
 Run the tests with `claude plugin test .`
+
+## License and credit
+
+Copyright 2026 [isshhaaannn](https://github.com/isshhaaannn). Licensed under the [Apache License 2.0](LICENSE).
+
+You're welcome to fork this, change it and publish your own version. If you do:
+
+- **Keep the credit:** include the [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) files, which name isshhaaannn as the creator of Glass Tiles.
+- **Say what you changed:** mark the files you modified.
+
+A line like this in your README is appreciated too:
+
+> Based on [Glass Tiles](https://github.com/isshhaaannn/glass-tiles) by isshhaaannn.

@@ -1,0 +1,10 @@
+Glass Tiles
+Copyright 2026 isshhaaannn
+https://github.com/isshhaaannn/glass-tiles
+
+Glass Tiles was created by isshhaaannn. Forks and modified versions must keep
+this credit, as section 4 of the Apache License 2.0 (see LICENSE) requires.
+
+hooks/make-colors.js and hooks/make-colors.d.ts are helper files that come with
+Claude Code for making themes. They are not the work of isshhaaannn and are not
+covered by this copyright.
