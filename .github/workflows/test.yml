@@ -54,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, macos-15]
+        os: [macos-15, macos-26, macos-26-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -65,9 +65,9 @@ jobs:
       - run: mkdir -p "$HOME/.claude/data dir" && node .github/test/build.mjs "$HOME/.claude/data dir/trip.html"
       - name: Over another app's window
         run: |
-          echo "stand-in for the Claude window" > note.txt && open -a TextEdit note.txt && sleep 6
+          echo "stand-in for the Claude window" > note.txt && open -a TextEdit note.txt && sleep 20
           sleep 1 && screencapture -x mac-before.png
-          /tmp/v/bin/python .github/test/eye.py mac 14 /usr/bin/osascript -l JavaScript hooks/trip-mac.js "$HOME/.claude/data dir/trip.html" TextEdit
+          /tmp/v/bin/python .github/test/eye.py mac 30 /usr/bin/osascript -l JavaScript hooks/trip-mac.js "$HOME/.claude/data dir/trip.html" TextEdit
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "${{ matrix.os }}", path: "*.png" }

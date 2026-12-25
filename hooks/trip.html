@@ -17,6 +17,9 @@ const FADE_IN = 1.8, FADE_OUT = 1.3, BLOOM = 7, MELT = 6 // seconds
 const PILL_W = 100, PILL_H = 44
 
 const canvas = document.querySelector('canvas')
+// Some Macs never put a WebGL picture on the screen, but do show a copy of it. Browsers on Linux need no copy.
+const art = location.protocol === 'http:' ? canvas : document.createElement('canvas')
+const copy = art === canvas ? null : canvas.getContext('2d', { alpha: false })
 const ease = x => x * x * x * (x * (x * 6 - 15) + 10)
 const roll = (low, high) => low + Math.random() * (high - low)
 const either = () => (Math.random() < 0.5 ? -1 : 1)
@@ -138,7 +141,7 @@ const program = name => {
   return { p, at }
 }
 const setUp = () => {
-  gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' })
+  gl = art.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' })
   if (!gl) throw new Error('no WebGL 2')
   if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('no float textures')
   gl.bindVertexArray(gl.createVertexArray())
@@ -177,7 +180,7 @@ const drawKnob = (k, ratio) => {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c)
 }
 const pass = (name, target, t, a, b) => {
-  const { p, at } = programs[name], w = target?.w ?? canvas.width, h = target?.h ?? canvas.height
+  const { p, at } = programs[name], w = target?.w ?? art.width, h = target?.h ?? art.height
   gl.bindFramebuffer(gl.FRAMEBUFFER, target?.fbo ?? null)
   gl.viewport(0, 0, w, h)
   gl.useProgram(p)
@@ -221,7 +224,9 @@ const draw = at => {
   canvas.style.opacity = ease(shown) * left ** 1.5 // the way out answers the click at once
   if (t > FADE_IN * 0.6) wild = Math.min(1, wild + dt / BLOOM)
   const ratio = Math.min(devicePixelRatio, 2) * Math.max(quality, 0.5), w = Math.round(innerWidth * ratio), h = Math.round(innerHeight * ratio)
-  if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h })
+  for (const c of [art, canvas]) {
+    if (c.width !== w || c.height !== h) Object.assign(c, { width: w, height: h })
+  }
   float(dt)
   dreaming(dt)
   drawKnob(ease(k), Math.max(ratio, 1))
@@ -233,6 +238,7 @@ const draw = at => {
   mips(dream)
   pass('Leans', leans, t, dream.tex)
   pass('Tiles', null, t, dream.tex, leans.tex)
+  copy?.drawImage(art, 0, 0)
   requestAnimationFrame(draw)
 }
 const end = () => {

@@ -25,7 +25,7 @@ function run([page, owner = 'Claude']) {
   ObjC.registerSubclass({
     name: 'TripWindow',
     superclass: 'NSWindow',
-    methods: { canBecomeKeyWindow: { types: ['bool', []], implementation: () => true } },
+    methods: { canBecomeKeyWindow: () => true }, // naming its types here stops Intel Macs, where a yes or no is stored differently
   })
   const win = $.TripWindow.alloc.initWithContentRectStyleMaskBackingDefer(frame, $.NSWindowStyleMaskBorderless, $.NSBackingStoreBuffered, false)
   win.opaque = false
