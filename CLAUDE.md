@@ -1,0 +1,25 @@
+# Glass Tiles
+
+This folder is a finished Claude Code mod (a plugin). It needs no build step and no dependencies.
+
+## When the person asks to install it
+
+1. Run this, with this folder's absolute path (the folder that holds this file):
+
+   ```
+   claude plugin install glass-tiles --marketplace "<absolute path of this folder>"
+   ```
+
+   If `claude` isn't found, run the same command with the program that the `CLAUDE_CODE_EXECPATH` environment variable names. In PowerShell: `& $env:CLAUDE_CODE_EXECPATH plugin install ...`. In bash: `"$CLAUDE_CODE_EXECPATH" plugin install ...`.
+2. Run `claude plugin list` and check that `glass-tiles` is listed as enabled. If it isn't, show the person the error.
+3. Tell the person:
+   - Type `/reload-plugins`, or start a new session, to turn the mod on.
+   - Keep this folder where it is, because Claude loads the mod from it.
+   - The theme shows in the Claude desktop and mobile apps. Terminals and code editors don't draw themes.
+   - The trip? switch, above the prompt, is only on Windows.
+
+Change no files to install it. To remove it: `claude plugin uninstall glass-tiles@glass-tiles`.
+
+## When changing the mod
+
+Run `claude plugin validate .` and `claude plugin test .` afterwards. Raise the number in `TRIP` in `hooks/register.tsx` after any change to `hooks/trip.cs`.

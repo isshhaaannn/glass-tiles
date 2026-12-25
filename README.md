@@ -1,0 +1,58 @@
+# Glass Tiles
+
+A dark theme mod for Claude Code: slow, colored light moving behind small glass tiles, with messages on dark glass cards. On Windows it also adds a **trip?** switch that fades the whole app away and leaves only the visual.
+
+![Mockup of the theme: message cards on dark glass over the moving tiles](preview.jpg)
+
+## Install
+
+### Let Claude do it
+
+1. Download this repository (**Code**, then **Download ZIP**), unzip it, and put the folder somewhere you'll keep it.
+2. Open Claude Code in that folder and say **install**.
+3. Type `/reload-plugins` or start a new session.
+
+### Or install it straight from GitHub
+
+At the prompt of a terminal session:
+
+```
+/plugin install glass-tiles --marketplace isshhaaannn/glass-tiles
+```
+
+From a shell:
+
+```
+claude plugin install glass-tiles --marketplace isshhaaannn/glass-tiles
+```
+
+In the Claude desktop app: click **+** next to the prompt box, then **Plugins**, **Add marketplace** with `isshhaaannn/glass-tiles`, then **Add plugin**.
+
+## What works where
+
+| Where you use Claude Code | Theme | trip? |
+|---|---|---|
+| Desktop app on Windows | Yes, moving | Yes |
+| Desktop app on Mac or Linux | Yes, moving | Hidden |
+| Mobile app | Yes, as a still picture | Hidden |
+| Terminal, VS Code and other editors | They don't draw themes, so nothing changes | Hidden |
+
+trip? is also hidden when the session runs on another computer, because the visual has to open on yours.
+
+## trip?
+
+![The trip? visual, with its switch floating in a glass bubble](preview-trip.jpg)
+
+Press the switch above the prompt. The app fades out and the tiles bloom into patterns made up live, different every time. The switch floats around inside the visual and holds still when your pointer comes close. Click it, or press Esc, and everything fades back in.
+
+> **Photosensitivity:** the visual is full of moving, saturated color. Its brightness changes slowly on purpose, and in test runs no part of the screen flashed more than three times a second. That is not a medical guarantee, so skip it if moving patterns affect you.
+
+**How it works:** a mod can't hide the app's own panels, so the visual is a small window laid exactly over Claude. Its source is [`hooks/trip.cs`](hooks/trip.cs). The first press builds it on your computer with the C# compiler that comes with Windows, which takes a few seconds. It needs Windows 10 or later and OpenGL 3.3 graphics, and it doesn't use the network.
+
+## Change the look
+
+- `hooks/register.tsx`: colors, glass cards and message styles.
+- `hooks/tiles.ts`: the backdrop. `TILE` is the tile size and `DIM` the brightness.
+- `hooks/trip.cs`: the trip? visual. Raise the number in `TRIP` in `register.tsx` after a change, so it gets built again.
+
+Run the tests with `claude plugin test .`
