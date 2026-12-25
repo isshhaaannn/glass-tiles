@@ -24,8 +24,8 @@ const pick = list => list[Math.floor(Math.random() * list.length)]
 
 // The launcher reads the title on a Mac, and hears the beacon on Linux.
 const say = what => {
-  document.title = what
   if (location.protocol === 'http:') navigator.sendBeacon('/' + what.split(' ')[0], what)
+  else document.title = what
 }
 
 let on = true // once off it stays off, so a second click can't undo the first

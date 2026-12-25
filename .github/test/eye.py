@@ -32,8 +32,8 @@ def knob(image, ratio):
                 continue
             count = sum(min(pixels[x + a, y + b]) > 225 for a, b in spots)
             # the switch around it is violet, which no page or document is
-            r, g, b = pixels[max(0, int(x - 14 * ratio)), y]
-            if b > r + 40 and b > g + 40 and count > best[0]:
+            beside = [pixels[max(0, int(x - far * ratio)), int(y + up * ratio)] for far in (12, 14) for up in (-3, 0, 3)]
+            if count > best[0] and all(b > r + 40 and b > g + 40 for r, g, b in beside):
                 best = (count, x, y)
     return best
 
