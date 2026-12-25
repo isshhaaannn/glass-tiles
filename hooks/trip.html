@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>trip?</title>
+<style>
+  html { background: #000; }
+  body { margin: 0; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; }
+  p { position: fixed; inset: 0; margin: auto; height: 1.5em; text-align: center; font: 16px system-ui, sans-serif; color: #b4b7cf; }
+</style>
+<canvas role="img" aria-label="Moving, colorful patterns behind glass tiles. Press Escape to leave."></canvas>
+<p hidden>That was the trip. You can close this tab.</p>
+<script>
+// The visual of trip.cs in a web page, for Mac and Linux. trip-page.ts puts the shaders in.
+const SHADERS = 'SHADERS'
+const FADE_IN = 1.8, FADE_OUT = 1.3, BLOOM = 7, MELT = 6 // seconds
+const PILL_W = 100, PILL_H = 44
+
+const canvas = document.querySelector('canvas')
+const ease = x => x * x * x * (x * (x * 6 - 15) + 10)
+const roll = (low, high) => low + Math.random() * (high - low)
+const either = () => (Math.random() < 0.5 ? -1 : 1)
+const pick = list => list[Math.floor(Math.random() * list.length)]
+
+// The launcher reads the title on a Mac, and hears the beacon on Linux.
+const say = what => {
+  document.title = what
+  if (location.protocol === 'http:') navigator.sendBeacon('/' + what.split(' ')[0], what)
+}
+
+let on = true // once off it stays off, so a second click can't undo the first
+let wild = 0, clock = roll(0, 500), step = 0, melt = 0, hold = roll(12, 20)
+let x = 0, y = 0, tilt = 0, swell = 1 // the switch: points from the middle, y up
+let glide = 1, tour = 0, roam = 0
+let pointer = null, first = null
+const start = roll(0, 500)
+
+// Five rows of four, read by pattern() in the Dream shader.
+const scene = last => {
+  const styles = [0, 1, 2, 3, 4, 5]
+  const a = pick(styles.filter(s => !last || s !== last[1]))
+  const b = pick(styles.filter(s => s !== a))
+  return [
+    pick([3, 4, 5, 6, 6, 8, 8, 10, 12]), a, b, roll(0.1, 0.3),
+    either() * roll(0.03, 0.12), roll(0.25, 0.6), roll(1.6, 3.6), roll(0.15, 0.55),
+    roll(0, 1), roll(0, 1), 0, roll(0.35, 0.9),
+    roll(0, 1), roll(0, 1), roll(0, 1), roll(0, 1),
+    roll(1.2, 3), roll(-1.5, 1.5), either() * roll(0.5, 1.6), either() * roll(0.3, 1.2),
+  ]
+}
+let now = scene(), next = scene(now)
+const dreaming = dt => {
+  clock += dt
+  step = dt * 60
+  hold -= dt
+  if (hold > 0) return
+  melt = Math.min(1, -hold / MELT)
+  if (melt < 1) return
+  now = next
+  next = scene(now)
+  melt = 0
+  hold = roll(9, 17)
+}
+
+// Points from the pointer to the edge of the switch, negative inside it.
+const near = () => {
+  if (!pointer) return 1000
+  const dx = Math.max(Math.abs(pointer.x - innerWidth / 2 - x) - 37 * swell, 0)
+  return Math.hypot(dx, innerHeight / 2 - pointer.y - y) - 25 * swell
+}
+// It wanders the window, and stops and swells as the pointer comes close, so it is easy to catch.
+const float = dt => {
+  const far = ease(roam), d = near(), soon = Math.min(1, dt * 8)
+  canvas.style.cursor = d < 14 ? 'pointer' : 'default'
+  glide += ((d < 150 || !on ? 0 : 1) - glide) * soon
+  swell += ((d < 14 ? 1.15 : 1) - swell) * soon
+  tour += dt * glide
+  if (wild > 0) roam = Math.min(1, roam + (dt * glide) / 10)
+  const w = innerWidth / 2, h = innerHeight / 2, a = tour + start
+  x = far * Math.min(w * 0.72, Math.max(0, w - 90)) * Math.sin(a * 0.11)
+  y = (1 - far) * (100 - h) + far * Math.min(h * 0.6, Math.max(0, h - 100)) * Math.sin(a * 0.17 + 1) + 5 * Math.sin(tour * 1.4)
+  tilt = 0.13 * Math.sin(tour * 0.8)
+}
+// Also called by the Mac launcher, which sees the pointer even while another app has the focus.
+const point = (px, py, isDown) => {
+  first ??= { x: px, y: py }
+  if (pointer || isDown || Math.hypot(px - first.x, py - first.y) > 2) pointer = { x: px, y: py } // the pointer that opened the trip doesn't hold it
+  if (isDown && near() < 14) on = false
+}
+addEventListener('pointermove', e => point(e.clientX, e.clientY, false))
+addEventListener('pointerdown', e => {
+  point(e.clientX, e.clientY, true)
+  if (on && location.protocol === 'http:' && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {})
+})
+addEventListener('keydown', e => { if (e.key === 'Escape') on = false })
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) on = false }) // Esc went to the browser
+
+let gl, programs, lights, field, dream, before, leans, knobTex, knob = -1
+const texture = (min, mag) => {
+  const t = gl.createTexture()
+  gl.bindTexture(gl.TEXTURE_2D, t)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, min)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, mag)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  return t
+}
+const make = (w, h, format, min, mag) => {
+  const tex = texture(min, mag), fbo = gl.createFramebuffer()
+  gl.texImage2D(gl.TEXTURE_2D, 0, format, w, h, 0, gl.RGBA, gl.FLOAT, null)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0)
+  return { w, h, tex, fbo }
+}
+const program = name => {
+  const p = gl.createProgram()
+  const head = SHADERS.Head.replace('#version 330', '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;')
+  const vertex = '#version 300 es\nvoid main(){gl_Position=vec4(vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.,0,1);}'
+  for (const [kind, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, head + SHADERS[name]]]) {
+    const s = gl.createShader(kind)
+    gl.shaderSource(s, text)
+    gl.compileShader(s)
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(name + ': ' + gl.getShaderInfoLog(s))
+    gl.attachShader(p, s)
+  }
+  gl.linkProgram(p)
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(name + ': ' + gl.getProgramInfoLog(p))
+  const at = Object.fromEntries(['A', 'B', 'K', 'time', 'win', 'trip', 'now', 'next', 'box'].map(u => [u, gl.getUniformLocation(p, u)]))
+  return { p, at }
+}
+const setUp = () => {
+  gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' })
+  if (!gl) throw new Error('no WebGL 2')
+  if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('no float textures')
+  gl.bindVertexArray(gl.createVertexArray())
+  programs = Object.fromEntries(['Lights', 'Field', 'Dream', 'Leans', 'Tiles'].map(name => [name, program(name)]))
+  const { NEAREST, LINEAR, LINEAR_MIPMAP_LINEAR, RGBA16F, RGBA32F } = gl
+  lights = make(64, 1, RGBA32F, NEAREST, NEAREST)
+  field = make(256, 160, RGBA16F, LINEAR_MIPMAP_LINEAR, LINEAR)
+  dream = make(1280, 800, RGBA16F, LINEAR_MIPMAP_LINEAR, LINEAR)
+  before = make(1280, 800, RGBA16F, LINEAR_MIPMAP_LINEAR, LINEAR)
+  leans = make(128, 80, RGBA16F, LINEAR, LINEAR)
+  knobTex = texture(LINEAR, LINEAR)
+}
+
+// The words and the switch, drawn once per change of the knob.
+const drawKnob = (k, ratio) => {
+  if (k === knob) return
+  knob = k
+  const c = Object.assign(document.createElement('canvas'), { width: PILL_W * ratio, height: PILL_H * ratio })
+  const g = c.getContext('2d')
+  g.scale(ratio, ratio)
+  g.font = '14px "Segoe UI", system-ui, sans-serif'
+  g.textBaseline = 'middle'
+  g.fillStyle = 'rgba(243,243,250,.88)'
+  g.fillText('trip?', 9, PILL_H / 2 + 1)
+  g.fillStyle = `rgba(${120 + 18 * k},${124 + 10 * k},${160 + 95 * k},${(90 + 140 * k) / 255})`
+  g.beginPath()
+  g.roundRect(58, 12, 36, 20, 10)
+  g.fill()
+  g.fillStyle = '#fff'
+  g.beginPath()
+  g.arc(68 + 16 * k, 22, 7, 0, 7)
+  g.fill()
+  gl.activeTexture(gl.TEXTURE2)
+  gl.bindTexture(gl.TEXTURE_2D, knobTex)
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c)
+}
+const pass = (name, target, t, a, b) => {
+  const { p, at } = programs[name], w = target?.w ?? canvas.width, h = target?.h ?? canvas.height
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target?.fbo ?? null)
+  gl.viewport(0, 0, w, h)
+  gl.useProgram(p)
+  for (const [i, tex] of [a, b, knobTex].entries()) {
+    gl.activeTexture(gl.TEXTURE0 + i)
+    gl.bindTexture(gl.TEXTURE_2D, tex ?? null)
+  }
+  gl.uniform1i(at.A, 0)
+  gl.uniform1i(at.B, 1)
+  gl.uniform1i(at.K, 2)
+  gl.uniform1f(at.time, t)
+  gl.uniform4f(at.win, innerWidth, innerHeight, w, h)
+  gl.uniform4f(at.trip, wild, melt, clock, step)
+  gl.uniform4fv(at.now, now)
+  gl.uniform4fv(at.next, next)
+  gl.uniform4f(at.box, x, y, tilt, swell)
+  gl.drawArrays(gl.TRIANGLES, 0, 3)
+}
+const mips = target => {
+  gl.activeTexture(gl.TEXTURE0)
+  gl.bindTexture(gl.TEXTURE_2D, target.tex)
+  gl.generateMipmap(gl.TEXTURE_2D)
+}
+
+let began, last, shown = 0, left = 1, k = 0
+const draw = at => {
+  began ??= at
+  const t = (at - began) / 1000, dt = Math.min((at - (last ?? at)) / 1000, 0.1)
+  last = at
+  if (on) shown = Math.min(1, shown + dt / FADE_IN)
+  else left -= dt / FADE_OUT
+  if (left <= 0 || gl.isContextLost()) return end()
+  k = on ? Math.min(1, k + dt / 0.22) : Math.max(0, k - dt / 0.22)
+  canvas.style.opacity = ease(shown) * left ** 1.5 // the way out answers the click at once
+  if (t > FADE_IN * 0.6) wild = Math.min(1, wild + dt / BLOOM)
+  const ratio = Math.min(devicePixelRatio, 2), w = Math.round(innerWidth * ratio), h = Math.round(innerHeight * ratio)
+  if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h })
+  float(dt)
+  dreaming(dt)
+  drawKnob(ease(k), ratio)
+  pass('Lights', lights, t)
+  pass('Field', field, t, lights.tex)
+  mips(field)
+  ;[dream, before] = [before, dream]
+  pass('Dream', dream, t, field.tex, before.tex)
+  mips(dream)
+  pass('Leans', leans, t, dream.tex)
+  pass('Tiles', null, t, dream.tex, leans.tex)
+  requestAnimationFrame(draw)
+}
+const end = () => {
+  canvas.remove()
+  document.querySelector('p').hidden = false
+  say('closed')
+  close()
+}
+
+try {
+  setUp()
+  say('ready')
+  addEventListener('pagehide', () => say('closed'))
+  setInterval(() => say('ready'), 30000) // still here
+  requestAnimationFrame(draw)
+} catch (error) {
+  say('failed ' + error.message)
+}
+</script>
+</html>

@@ -63,12 +63,40 @@ test('trip? starts one window, however often it is pressed, and turns itself off
   await ui.unmount()
 })
 
+const launchers = {
+  macos: ['/usr/bin/osascript', '-l', 'JavaScript', 'trip-mac.js', '/data/trip-'],
+  linux: ['python3', 'trip-linux.py', '/data/trip-'],
+}
+for (const [platform, parts] of Object.entries(launchers)) {
+  test(`trip? builds its page once and opens it on ${platform}`, async ($, on) => {
+    let argv: string[] = []
+    let page = ''
+    on('session.info', () => ({ value: { platform } }) as any)
+    on('process.hookEnv', () => ({ value: { CLAUDE_PLUGIN_DATA: '/data' } }) as any)
+    on('fs.exists', () => ({ value: false }) as any)
+    on('fs.read', (_: any, e: any) => ({ value: e.path.endsWith('.cs') ? 'const string Head = @"a<b";' : "const S = 'SHADERS'" }) as any)
+    on('fs.write', (_: any, e: any) => {
+      page = e.text
+      return { value: undefined } as any
+    })
+    on('process.spawn', async function* (_: any, e: any) {
+      argv = [...e.argv]
+      return { value: { code: 0, signal: null } }
+    } as any)
+    const ui = await $.ui.mount(row)
+    await ui.press({ key: 'trip' } as any)
+    await new Promise<void>(done => setTimeout(done, 50))
+    expect(argv.length).toBe(parts.length)
+    parts.forEach((part, i) => expect(argv[i]?.includes(part)).toBe(true))
+    expect(page).toBe('const S = {"Head":"a\\u003cb"}')
+    await ui.unmount()
+  })
+}
+
 const elsewhere = {
-  'on a Mac': { platform: 'macos' },
-  'on Linux': { platform: 'linux' },
   'in WSL': { platform: 'wsl' },
-  'on the hosted server': { platform: 'windows', isHosted: true },
-  'with the session on another computer': { platform: 'windows', isWorkspaceRemote: true },
+  'on the hosted server': { platform: 'linux', isHosted: true },
+  'with the session on another computer': { platform: 'macos', isWorkspaceRemote: true },
 }
 for (const [where, info] of Object.entries(elsewhere)) {
   test(`offers no trip? ${where}`, async ($, on) => {

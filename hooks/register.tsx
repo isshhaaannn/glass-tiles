@@ -1,6 +1,7 @@
 import type { Elements, EngineInterface, Register, ThemeMessageRule, ThemeSetArgs } from 'claude-code'
 
 import { makeColors } from './make-colors.js'
+import { tripPage } from './trip-page'
 
 const { theme, problems } = makeColors({
   label: 'Glass Tiles',
@@ -84,14 +85,39 @@ const STILL = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" p
 <rect width="1920" height="1080" fill="url(#p)"/>
 </svg>`
 
-// Every Windows has this compiler. It builds trip.cs once per version, and later trips start at once.
+// Every Windows has this compiler.
 const CSC = 'C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe'
-const TRIP = 'trip-5.exe' // raise the number whenever trip.cs changes
+const TRIP = 5 // raise it whenever trip.cs, trip.html or trip-page.ts changes
 
 const knob = (isOn: boolean) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="20" viewBox="0 0 36 20"><rect width="36" height="20" rx="10" fill="${isOn ? '#8a86ff' : '#787ca0'}" fill-opacity="${isOn ? 0.9 : 0.4}"/><circle cx="${isOn ? 26 : 10}" cy="10" r="7" fill="#fff"/></svg>`
 
-// "trip?": a window of the visual alone fades in over the app, and its own switch fades it out (trip.cs).
+// The command that shows the visual here. Its program or page is built once per version, so later trips start at once.
+const built = async ($: EngineInterface) => {
+  const { CLAUDE_PLUGIN_DATA: data } = await $.process.hookEnv()
+  const hooks = `${$.plugin.root}/hooks`
+  const { platform } = await $.session.info()
+  if (platform === 'windows') {
+    const exe = `${data}\\trip-${TRIP}.exe`
+    if (!(await $.fs.exists(exe))) {
+      const refs = ['/r:System.Windows.Forms.dll', '/r:System.Drawing.dll']
+      const made = await $.process.run([CSC, '/nologo', '/target:winexe', `/out:${exe}`, ...refs, 'trip.cs'], { cwd: hooks })
+      if (made.exitCode !== 0) {
+        throw new Error(made.stdout)
+      }
+    }
+    return [exe]
+  }
+  const page = `${data}/trip-${TRIP}.html`
+  if (!(await $.fs.exists(page))) {
+    await $.fs.write(page, tripPage(await $.fs.read(`${hooks}/trip.html`), await $.fs.read(`${hooks}/trip.cs`)))
+  }
+  return platform === 'macos'
+    ? ['/usr/bin/osascript', '-l', 'JavaScript', `${hooks}/trip-mac.js`, page]
+    : ['python3', `${hooks}/trip-linux.py`, page]
+}
+
+// "trip?": the visual alone fades in over the app, and its own switch fades it out.
 let isTripping = false
 
 const trip = async ($: EngineInterface) => {
@@ -102,16 +128,8 @@ const trip = async ($: EngineInterface) => {
   $.ui.invalidate('ui.render')
   let trouble = ''
   try {
-    const { CLAUDE_PLUGIN_DATA: data } = await $.process.hookEnv()
-    const exe = `${data}\\${TRIP}`
-    if (!(await $.fs.exists(exe))) {
-      const refs = ['/r:System.Windows.Forms.dll', '/r:System.Drawing.dll']
-      const built = await $.process.run([CSC, '/nologo', '/target:winexe', `/out:${exe}`, ...refs, 'trip.cs'], {
-        cwd: `${$.plugin.root}/hooks`,
-      })
-      trouble = built.exitCode === 0 ? '' : built.stdout
-    }
-    for await (const { stream, text } of $.process.spawn({ argv: [exe] })) {
+    const argv = await built($)
+    for await (const { stream, text } of $.process.spawn({ argv })) {
       trouble += stream === 'stderr' ? text : ''
     }
   } catch (error) {
@@ -121,14 +139,14 @@ const trip = async ($: EngineInterface) => {
   $.ui.invalidate('ui.render')
   if (trouble) {
     $.ui.log(trouble)
-    $.ui.toast('trip? could not start. It needs Windows 10 or later with OpenGL 3.3 graphics.')
+    $.ui.toast('trip? could not start. The README says what it needs.')
   }
 }
 
-// The visual is a Windows program laid over the app's window, so both have to be on this computer.
+// The visual opens on the computer the session runs on, so that has to be this one.
 const canTrip = async ($: EngineInterface) => {
   const { platform, isHosted, isWorkspaceRemote } = await $.session.info()
-  return platform === 'windows' && !isHosted && !isWorkspaceRemote
+  return ['windows', 'macos', 'linux'].includes(platform ?? '') && !isHosted && !isWorkspaceRemote
 }
 
 type Parts = Pick<Elements['desktop'], 'Box' | 'Button' | 'Svg' | 'Text'>
