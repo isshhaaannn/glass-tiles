@@ -64,10 +64,16 @@ jobs:
       - run: python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow
       - run: mkdir -p "$HOME/.claude/data dir" && node .github/test/build.mjs "$HOME/.claude/data dir/trip.html"
       - name: Over another app's window
+        if: matrix.os != 'macos-26-intel'
         run: |
           echo "stand-in for the Claude window" > note.txt && open -a TextEdit note.txt && sleep 20
           sleep 1 && screencapture -x mac-before.png
           /tmp/v/bin/python .github/test/eye.py mac 30 /usr/bin/osascript -l JavaScript hooks/trip-mac.js "$HOME/.claude/data dir/trip.html" TextEdit
+      - name: Starts on an Intel Mac, though this one has no graphics to draw with
+        if: matrix.os == 'macos-26-intel'
+        run: |
+          osascript -l JavaScript hooks/trip-mac.js "$HOME/.claude/data dir/trip.html" 2>&1 | tee said.txt || true
+          grep -q "no float textures" said.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "${{ matrix.os }}", path: "*.png" }

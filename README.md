@@ -53,7 +53,7 @@ Press the switch above the prompt. The app fades out and the tiles bloom into pa
 | | How the visual opens | What it needs |
 |---|---|---|
 | Windows | Laid exactly over Claude by [`trip.cs`](hooks/trip.cs), built with the C# compiler that comes with Windows | Windows 10 or later, OpenGL 3.3 graphics |
-| Mac | [`trip.html`](hooks/trip.html) laid exactly over Claude by [`trip-mac.js`](hooks/trip-mac.js), which macOS runs itself | A Mac from the last few years |
+| Mac | [`trip.html`](hooks/trip.html) laid exactly over Claude by [`trip-mac.js`](hooks/trip-mac.js), which macOS runs itself | Tested on macOS 15 and 26 with Apple chips. Intel Macs should work too, but the visual hasn't been seen on one yet |
 | Linux | [`trip.html`](hooks/trip.html) full screen in your browser, opened by [`trip-linux.py`](hooks/trip-linux.py) | Python 3 and a browser with WebGL 2. Chrome, Chromium, Brave or Edge give the full-screen view; others open a tab |
 
 ## Change the look
