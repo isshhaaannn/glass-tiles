@@ -1,6 +1,6 @@
 # Glass Tiles
 
-A dark theme mod for Claude Code: slow, colored light moving behind small glass tiles, with messages on dark glass cards. On Windows it also adds a **trip?** switch that fades the whole app away and leaves only the visual.
+A dark theme mod for Claude Code: slow, colored light moving behind small glass tiles, with messages on dark glass cards. It also adds a **trip?** switch that fades the whole app away and leaves only the visual.
 
 ![Mockup of the theme: message cards on dark glass over the moving tiles](preview.jpg)
 
@@ -33,7 +33,8 @@ In the Claude desktop app: click **+** next to the prompt box, then **Plugins**,
 | Where you use Claude Code | Theme | trip? |
 |---|---|---|
 | Desktop app on Windows | Yes, moving | Yes |
-| Desktop app on Mac or Linux | Yes, moving | Hidden |
+| Desktop app on Mac | Yes, moving | Yes |
+| Desktop app on Linux | Yes, moving | Yes, full screen in a browser window |
 | Mobile app | Yes, as a still picture | Hidden |
 | Terminal, VS Code and other editors | They don't draw themes, so nothing changes | Hidden |
 
@@ -47,13 +48,19 @@ Press the switch above the prompt. The app fades out and the tiles bloom into pa
 
 > **Photosensitivity:** the visual is full of moving, saturated color. Its brightness changes slowly on purpose, and in test runs no part of the screen flashed more than three times a second. That is not a medical guarantee, so skip it if moving patterns affect you.
 
-**How it works:** a mod can't hide the app's own panels, so the visual is a small window laid exactly over Claude. Its source is [`hooks/trip.cs`](hooks/trip.cs). The first press builds it on your computer with the C# compiler that comes with Windows, which takes a few seconds. It needs Windows 10 or later and OpenGL 3.3 graphics, and it doesn't use the network.
+**How it works:** a mod can't hide the app's own panels, so the visual is a window of its own. The first press builds it on your computer, and it doesn't use the internet.
+
+| | How the visual opens | What it needs |
+|---|---|---|
+| Windows | Laid exactly over Claude by [`trip.cs`](hooks/trip.cs), built with the C# compiler that comes with Windows | Windows 10 or later, OpenGL 3.3 graphics |
+| Mac | [`trip.html`](hooks/trip.html) laid exactly over Claude by [`trip-mac.js`](hooks/trip-mac.js), which macOS runs itself | A Mac from the last few years |
+| Linux | [`trip.html`](hooks/trip.html) full screen in your browser, opened by [`trip-linux.py`](hooks/trip-linux.py) | Python 3 and a browser with WebGL 2. Chrome, Chromium, Brave or Edge give the full-screen view; others open a tab |
 
 ## Change the look
 
 - `hooks/register.tsx`: colors, glass cards and message styles.
 - `hooks/tiles.ts`: the backdrop. `TILE` is the tile size and `DIM` the brightness.
-- `hooks/trip.cs`: the trip? visual. Raise the number in `TRIP` in `register.tsx` after a change, so it gets built again.
+- `hooks/trip.cs`: the trip? visual on Windows, and the shaders for every system. `hooks/trip.html` is the same visual for Mac and Linux. Raise the number in `TRIP` in `register.tsx` after a change to either, so they get built again.
 
 Run the tests with `claude plugin test .`
 

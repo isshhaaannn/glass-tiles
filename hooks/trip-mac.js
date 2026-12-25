@@ -44,7 +44,7 @@ function run([page, owner = 'Claude']) {
   const url = $.NSURL.fileURLWithPath(page)
   web.loadFileURLAllowingReadAccessToURL(url, url)
 
-  const js = text => web.evaluateJavaScriptCompletionHandler(text, $())
+  const js = text => web.evaluateJavaScriptCompletionHandler(text, (_answer, _error) => {}) // without a function here macOS stops the program
   const finish = trouble => {
     if (trouble) $.NSFileHandle.fileHandleWithStandardError.writeData($(trouble + '\n').dataUsingEncoding($.NSUTF8StringEncoding))
     $.exit(trouble ? 1 : 0)

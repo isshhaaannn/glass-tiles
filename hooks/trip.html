@@ -96,6 +96,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') on = false })
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) on = false }) // Esc went to the browser
 
 let gl, programs, lights, field, dream, before, leans, knobTex, knob = -1
+let quality = 1, slow = 0 // fewer pixels where the graphics can't keep up
 const texture = (min, mag) => {
   const t = gl.createTexture()
   gl.bindTexture(gl.TEXTURE_2D, t)
@@ -111,6 +112,14 @@ const make = (w, h, format, min, mag) => {
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0)
   return { w, h, tex, fbo }
+}
+const makeDreams = () => {
+  for (const old of [dream, before]) {
+    if (old) gl.deleteTexture(old.tex), gl.deleteFramebuffer(old.fbo)
+  }
+  const size = () => make(1280 * quality, 800 * quality, gl.RGBA16F, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
+  dream = size()
+  before = size()
 }
 const program = name => {
   const p = gl.createProgram()
@@ -137,8 +146,9 @@ const setUp = () => {
   const { NEAREST, LINEAR, LINEAR_MIPMAP_LINEAR, RGBA16F, RGBA32F } = gl
   lights = make(64, 1, RGBA32F, NEAREST, NEAREST)
   field = make(256, 160, RGBA16F, LINEAR_MIPMAP_LINEAR, LINEAR)
-  dream = make(1280, 800, RGBA16F, LINEAR_MIPMAP_LINEAR, LINEAR)
-  before = make(1280, 800, RGBA16F, LINEAR_MIPMAP_LINEAR, LINEAR)
+  const info = gl.getExtension('WEBGL_debug_renderer_info')
+  if (info && /swiftshader|llvmpipe|software/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))) quality = 0.25
+  makeDreams()
   leans = make(128, 80, RGBA16F, LINEAR, LINEAR)
   knobTex = texture(LINEAR, LINEAR)
 }
@@ -199,15 +209,22 @@ const draw = at => {
   last = at
   if (on) shown = Math.min(1, shown + dt / FADE_IN)
   else left -= dt / FADE_OUT
-  if (left <= 0 || gl.isContextLost()) return end()
+  if (gl.isContextLost()) return say('failed the graphics driver stopped')
+  if (left <= 0) return end()
+  slow = dt > 0.06 ? slow + 1 : 0
+  if (slow > 8 && quality > 0.25) {
+    quality /= 2
+    slow = 0
+    makeDreams()
+  }
   k = on ? Math.min(1, k + dt / 0.22) : Math.max(0, k - dt / 0.22)
   canvas.style.opacity = ease(shown) * left ** 1.5 // the way out answers the click at once
   if (t > FADE_IN * 0.6) wild = Math.min(1, wild + dt / BLOOM)
-  const ratio = Math.min(devicePixelRatio, 2), w = Math.round(innerWidth * ratio), h = Math.round(innerHeight * ratio)
+  const ratio = Math.min(devicePixelRatio, 2) * Math.max(quality, 0.5), w = Math.round(innerWidth * ratio), h = Math.round(innerHeight * ratio)
   if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h })
   float(dt)
   dreaming(dt)
-  drawKnob(ease(k), ratio)
+  drawKnob(ease(k), Math.max(ratio, 1))
   pass('Lights', lights, t)
   pass('Field', field, t, lights.tex)
   mips(field)

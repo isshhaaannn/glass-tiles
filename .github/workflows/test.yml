@@ -40,13 +40,13 @@ jobs:
       - run: mkdir -p "$HOME/.claude/data dir" && node .github/test/build.mjs "$HOME/.claude/data dir/trip.html"
       - name: Chrome
         run: |
-          mkdir bin && printf '#!/bin/sh\nexec /usr/bin/google-chrome --enable-unsafe-swiftshader "$@"\n' > bin/google-chrome && chmod +x bin/google-chrome
+          mkdir bin && printf '#!/bin/sh\nexec /usr/bin/google-chrome --enable-unsafe-swiftshader --enable-logging=stderr "$@"\n' > bin/google-chrome && chmod +x bin/google-chrome
           PATH="$PWD/bin:$PATH" xvfb-run -a -s "-screen 0 900x600x24" sh -c 'openbox & /usr/bin/python3 .github/test/eye.py chrome 20 python3 hooks/trip-linux.py "$HOME/.claude/data dir/trip.html"'
       - name: Firefox, with no Chrome around
         if: always()
         run: |
-          mkdir only && for t in python3 sh env dirname basename readlink uname sed grep cut tr cat firefox; do ln -s "$(command -v $t)" only/$t; done
-          xvfb-run -a -s "-screen 0 900x600x24" sh -c 'openbox & BROWSER=firefox /usr/bin/python3 .github/test/eye.py firefox 30 env PATH="$PWD/only" python3 hooks/trip-linux.py "$HOME/.claude/data dir/trip.html"'
+          for b in google-chrome google-chrome-stable chromium chromium-browser microsoft-edge; do sudo rm -f "$(command -v $b)" bin/$b; done
+          xvfb-run -a -s "-screen 0 900x600x24" sh -c 'openbox & BROWSER=firefox /usr/bin/python3 .github/test/eye.py firefox 30 python3 hooks/trip-linux.py "$HOME/.claude/data dir/trip.html"'
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: linux, path: "*.png" }
@@ -54,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, macos-14]
+        os: [macos-latest, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -66,7 +66,6 @@ jobs:
       - name: Over another app's window
         run: |
           echo "stand-in for the Claude window" > note.txt && open -a TextEdit note.txt && sleep 6
-          osascript -e 'tell application "TextEdit" to set bounds of front window to {80, 60, 980, 660}' || true
           sleep 1 && screencapture -x mac-before.png
           /tmp/v/bin/python .github/test/eye.py mac 14 /usr/bin/osascript -l JavaScript hooks/trip-mac.js "$HOME/.claude/data dir/trip.html" TextEdit
       - uses: actions/upload-artifact@v4
