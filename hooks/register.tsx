@@ -87,7 +87,7 @@ const STILL = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" p
 
 // Every Windows has this compiler.
 const CSC = 'C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe'
-const TRIP = 5 // raise it whenever trip.cs, trip.html or trip-page.ts changes
+const TRIP = 6 // raise it whenever trip.cs, trip.html or trip-page.ts changes
 
 const knob = (isOn: boolean) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="20" viewBox="0 0 36 20"><rect width="36" height="20" rx="10" fill="${isOn ? '#8a86ff' : '#787ca0'}" fill-opacity="${isOn ? 0.9 : 0.4}"/><circle cx="${isOn ? 26 : 10}" cy="10" r="7" fill="#fff"/></svg>`
