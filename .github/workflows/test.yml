@@ -77,3 +77,19 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "${{ matrix.os }}", path: "*.png" }
+  page: # the visual for phones
+    needs: [mod, trip-linux]
+    if: github.repository == 'isshhaaannn/glass-tiles' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: read, pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.put.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: mkdir site && node .github/test/build.mjs site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: put
+        uses: actions/deploy-pages@v4

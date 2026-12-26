@@ -416,7 +416,7 @@ void main(){
   float energy=.099*w0+.383*w1*mix(1.,comet,.72)+.495*w2*mix(1.,comet,.62)+.585*w3*mix(1.,comet,.45)+.338*w4;
   float width=1.02*w0+.62*w1+.6*w2+.6*w3+.66*w4;
   float hue=.5+(.5-.3*w0)*cos(TAU*(s+t)+.6);
-  o=vec4(at,energy,floor(width*100.)+sat(hue)*.99);
+  o=vec4(at,energy,floor(width*100.)+min(sat(hue),.93));
 }";
   const string Field = @"
 vec3 ramp(float x,vec3 a,vec3 b,vec3 c,vec3 d,vec3 e){

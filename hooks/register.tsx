@@ -87,7 +87,10 @@ const STILL = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" p
 
 // Every Windows has this compiler.
 const CSC = 'C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe'
-const TRIP = 6 // raise it whenever trip.cs, trip.html or trip-page.ts changes
+const TRIP = 7 // raise it whenever trip.cs, trip.html or trip-page.ts changes
+
+// A mod can't open a window on a phone, so there trip? is a link to the same visual. The page job in test.yml puts it here.
+const WEB = 'https://isshhaaannn.github.io/glass-tiles/'
 
 const knob = (isOn: boolean) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="20" viewBox="0 0 36 20"><rect width="36" height="20" rx="10" fill="${isOn ? '#8a86ff' : '#787ca0'}" fill-opacity="${isOn ? 0.9 : 0.4}"/><circle cx="${isOn ? 26 : 10}" cy="10" r="7" fill="#fff"/></svg>`
@@ -194,6 +197,14 @@ export const register: Register = on => {
     e.surface === 'desktop' && (await canTrip($)) ? tripSwitch($.ui.resolve(e), () => void trip($)) : next(e),
   )
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    if (e.surface === 'mobile' && !e.props.hasSurvey) {
+      const { Box, Link } = $.ui.resolve(e)
+      return (
+        <Box width="100%" flexDirection="row" justifyContent="center">
+          <Link href={WEB} label="trip?" />
+        </Box>
+      )
+    }
     if (e.surface !== 'desktop' || e.props.hasSurvey || !(await canTrip($))) {
       return next(e)
     }
@@ -206,7 +217,7 @@ export const register: Register = on => {
   })
   on('ui.render', { component: 'AbovePromptList' }, ($, e, next) => {
     const { rows } = e.props
-    const hasStrip = rows.some(row => row.plugin === 'pulse')
+    const hasStrip = e.surface === 'desktop' && rows.some(row => row.plugin === 'pulse')
     return next(hasStrip ? { ...e, props: { ...e.props, rows: rows.filter(row => row.plugin !== 'glass-tiles') } } : e)
   })
 }

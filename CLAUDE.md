@@ -16,10 +16,10 @@ This folder is a finished Claude Code mod (a plugin). It needs no build step and
    - Type `/reload-plugins`, or start a new session, to turn the mod on.
    - Keep this folder where it is, because Claude loads the mod from it.
    - The theme shows in the Claude desktop and mobile apps. Terminals and code editors don't draw themes.
-   - The trip? switch is above the prompt in the desktop app. On Linux it needs Python 3 and opens full screen in a browser.
+   - The trip? switch is above the prompt in the desktop app. On Linux it needs Python 3 and opens full screen in a browser. In the mobile app it is a link that opens in the phone's browser.
 
 Change no files to install it. To remove it: `claude plugin uninstall glass-tiles@glass-tiles`.
 
 ## When changing the mod
 
-Run `claude plugin validate .` and `claude plugin test .` afterwards. Raise the number in `TRIP` in `hooks/register.tsx` after any change to `hooks/trip.cs`, `hooks/trip.html` or `hooks/trip-page.ts`. The shaders live only in `trip.cs`; `trip.html` gets them from there.
+Run `claude plugin validate .` and `claude plugin test .` afterwards. Raise the number in `TRIP` in `hooks/register.tsx` after any change to `hooks/trip.cs`, `hooks/trip.html` or `hooks/trip-page.ts`. The shaders live only in `trip.cs`; `trip.html` gets them from there. Every push to `main` that passes the tests also puts the page at https://isshhaaannn.github.io/glass-tiles/, which the phone link opens.

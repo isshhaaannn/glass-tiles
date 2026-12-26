@@ -93,6 +93,14 @@ for (const [platform, parts] of Object.entries(launchers)) {
   })
 }
 
+test('trip? is a link in the phone app, wherever the session runs', async ($, on) => {
+  on('session.info', () => ({ value: { platform: 'linux', isHosted: true } }) as any)
+  const ui = await $.ui.mount({ ...row, surface: 'mobile' })
+  const link = (await ui.find({ type: 'Link' })) as any
+  expect(link?.props.href).toBe('https://isshhaaannn.github.io/glass-tiles/')
+  await ui.unmount()
+})
+
 const elsewhere = {
   'in WSL': { platform: 'wsl' },
   'on the hosted server': { platform: 'linux', isHosted: true },

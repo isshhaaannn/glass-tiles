@@ -35,10 +35,10 @@ In the Claude desktop app: click **+** next to the prompt box, then **Plugins**,
 | Desktop app on Windows | Yes, moving | Yes |
 | Desktop app on Mac | Yes, moving | Yes |
 | Desktop app on Linux | Yes, moving | Yes, full screen in a browser window |
-| Mobile app | Yes, as a still picture | Hidden |
+| Mobile app | Yes, as a still picture | Yes, as a link that opens in your phone's browser |
 | Terminal, VS Code and other editors | They don't draw themes, so nothing changes | Hidden |
 
-trip? is also hidden when the session runs on another computer, because the visual has to open on yours.
+On a computer, trip? is also hidden when the session runs somewhere else, because the visual has to open on yours. The phone link works either way.
 
 ## trip?
 
@@ -48,19 +48,20 @@ Press the switch above the prompt. The app fades out and the tiles bloom into pa
 
 > **Photosensitivity:** the visual is full of moving, saturated color. Its brightness changes slowly on purpose, and in test runs no part of the screen flashed more than three times a second. That is not a medical guarantee, so skip it if moving patterns affect you.
 
-**How it works:** a mod can't hide the app's own panels, so the visual is a window of its own. The first press builds it on your computer, and it doesn't use the internet.
+**How it works:** a mod can't hide the app's own panels, so the visual is a window of its own. On a computer, the first press builds it there, and it doesn't use the internet.
 
 | | How the visual opens | What it needs |
 |---|---|---|
 | Windows | Laid exactly over Claude by [`trip.cs`](hooks/trip.cs), built with the C# compiler that comes with Windows | Windows 10 or later, OpenGL 3.3 graphics |
 | Mac | [`trip.html`](hooks/trip.html) laid exactly over Claude by [`trip-mac.js`](hooks/trip-mac.js), which macOS runs itself | Tested on macOS 15 and 26 with Apple chips. Intel Macs should work too, but the visual hasn't been seen on one yet |
 | Linux | [`trip.html`](hooks/trip.html) full screen in your browser, opened by [`trip-linux.py`](hooks/trip-linux.py) | Python 3 and a browser with WebGL 2. Chrome, Chromium, Brave or Edge give the full-screen view; others open a tab |
+| Phone | [`trip.html`](hooks/trip.html) as a [web page](https://isshhaaannn.github.io/glass-tiles/) that GitHub hosts. Tap the switch to end it, then close the tab | A browser with WebGL 2. Tested at phone size on a computer, not yet on a real phone |
 
 ## Change the look
 
 - `hooks/register.tsx`: colors, glass cards and message styles.
 - `hooks/tiles.ts`: the backdrop. `TILE` is the tile size and `DIM` the brightness.
-- `hooks/trip.cs`: the trip? visual on Windows, and the shaders for every system. `hooks/trip.html` is the same visual for Mac and Linux. Raise the number in `TRIP` in `register.tsx` after a change to either, so they get built again.
+- `hooks/trip.cs`: the trip? visual on Windows, and the shaders for every system. `hooks/trip.html` is the same visual for Mac, Linux and phones. Raise the number in `TRIP` in `register.tsx` after a change to either, so they get built again. The phone link goes to the page of this repository: to use your own, turn on GitHub Pages in your fork (source: GitHub Actions), then change `WEB` in `register.tsx` and the repository name in the `page` job of `.github/workflows/test.yml`.
 
 Run the tests with `claude plugin test .`
 

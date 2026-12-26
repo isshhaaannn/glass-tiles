@@ -1,34 +1,38 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
 <title>trip?</title>
 <style>
   html { background: #000; }
   body { margin: 0; overflow: hidden; }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   p { position: fixed; inset: 0; margin: auto; height: 1.5em; text-align: center; font: 16px system-ui, sans-serif; color: #b4b7cf; }
 </style>
 <canvas role="img" aria-label="Moving, colorful patterns behind glass tiles. Press Escape to leave."></canvas>
 <p hidden>That was the trip. You can close this tab.</p>
 <script>
-// The visual of trip.cs in a web page, for Mac and Linux. trip-page.ts puts the shaders in.
+// The visual of trip.cs in a web page. trip-page.ts puts the shaders in.
+// A Mac opens it as file:, Linux from its launcher over http:, and phones from GitHub over https:.
 const SHADERS = 'SHADERS'
 const FADE_IN = 1.8, FADE_OUT = 1.3, BLOOM = 7, MELT = 6 // seconds
 const PILL_W = 100, PILL_H = 44
 
-const canvas = document.querySelector('canvas')
-// Some Macs never put a WebGL picture on the screen, but do show a copy of it. Browsers on Linux need no copy.
-const art = location.protocol === 'http:' ? canvas : document.createElement('canvas')
+const canvas = document.querySelector('canvas'), note = document.querySelector('p')
+// Some Macs never put a WebGL picture on the screen, but do show a copy of it. Browsers need no copy.
+const art = location.protocol === 'file:' ? document.createElement('canvas') : canvas
 const copy = art === canvas ? null : canvas.getContext('2d', { alpha: false })
 const ease = x => x * x * x * (x * (x * 6 - 15) + 10)
 const roll = (low, high) => low + Math.random() * (high - low)
 const either = () => (Math.random() < 0.5 ? -1 : 1)
 const pick = list => list[Math.floor(Math.random() * list.length)]
 
-// The launcher reads the title on a Mac, and hears the beacon on Linux.
+// The launcher reads the title on a Mac, and hears the beacon on Linux. On the web only a person is there to tell.
 const say = what => {
   if (location.protocol === 'http:') navigator.sendBeacon('/' + what.split(' ')[0], what)
-  else document.title = what
+  else if (location.protocol === 'file:') document.title = what
+  else if (what.startsWith('failed')) Object.assign(note, { hidden: false, textContent: "This browser can't show the visual." })
 }
 
 let on = true // once off it stays off, so a second click can't undo the first
@@ -91,12 +95,22 @@ const point = (px, py, isDown) => {
   if (isDown && near() < 14) on = false
 }
 addEventListener('pointermove', e => point(e.clientX, e.clientY, false))
-addEventListener('pointerdown', e => {
-  point(e.clientX, e.clientY, true)
-  if (on && location.protocol === 'http:' && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {})
+addEventListener('pointerdown', e => point(e.clientX, e.clientY, true))
+for (const type of ['pointerup', 'pointercancel']) {
+  addEventListener(type, e => { if (e.pointerType === 'touch') pointer = null }) // a lifted finger doesn't hold the switch
+}
+addEventListener('click', () => {
+  if (on && location.protocol !== 'file:' && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {})
 })
 addEventListener('keydown', e => { if (e.key === 'Escape') on = false })
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) on = false }) // Esc went to the browser
+
+// A phone would turn its screen off halfway through.
+let lock
+const stayAwake = async () => {
+  if (on && !document.hidden && location.protocol === 'https:') lock = await navigator.wakeLock?.request('screen').catch(() => {})
+}
+document.addEventListener('visibilitychange', stayAwake)
 
 let gl, programs, lights, field, dream, before, leans, knobTex, knob = -1
 let quality = 1, slow = 0 // fewer pixels where the graphics can't keep up
@@ -143,13 +157,14 @@ const program = name => {
 const setUp = () => {
   gl = art.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' })
   if (!gl) throw new Error('no WebGL 2')
-  if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('no float textures')
+  const isFull = gl.getExtension('EXT_color_buffer_float')
+  if (!isFull && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('no float textures')
   dream = before = null
   knob = -1
   gl.bindVertexArray(gl.createVertexArray())
   programs = Object.fromEntries(['Lights', 'Field', 'Dream', 'Leans', 'Tiles'].map(name => [name, program(name)]))
   const { NEAREST, LINEAR, LINEAR_MIPMAP_LINEAR, RGBA16F, RGBA32F } = gl
-  lights = make(64, 1, RGBA32F, NEAREST, NEAREST)
+  lights = make(64, 1, isFull ? RGBA32F : RGBA16F, NEAREST, NEAREST)
   field = make(256, 160, RGBA16F, LINEAR_MIPMAP_LINEAR, LINEAR)
   const info = gl.getExtension('WEBGL_debug_renderer_info')
   if (info && /swiftshader|llvmpipe|software/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))) quality = 0.25
@@ -217,7 +232,7 @@ const draw = at => {
   if (left <= 0) return end()
   canvas.style.opacity = ease(shown) * left ** 1.5 // the way out answers the click at once
   if (gl.isContextLost()) return requestAnimationFrame(draw)
-  slow = dt > 0.06 ? slow + 1 : 0
+  slow = dt > 0.04 ? slow + 1 : 0
   if (slow > 8 && quality > 0.25) {
     quality /= 2
     slow = 0
@@ -245,7 +260,8 @@ const draw = at => {
 }
 const end = () => {
   canvas.remove()
-  document.querySelector('p').hidden = false
+  note.hidden = false
+  lock?.release()
   say('closed')
   close()
 }
@@ -260,6 +276,7 @@ const begin = () => {
   if (began !== undefined) return // the graphics are back, and draw is still going
   began = null
   say('ready')
+  stayAwake()
   addEventListener('pagehide', () => say('closed'))
   setInterval(() => say('ready'), 30000) // still here
   requestAnimationFrame(draw)
