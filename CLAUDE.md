@@ -15,8 +15,8 @@ This folder is a finished Claude Code mod (a plugin). It needs no build step and
 3. Tell the person:
    - Type `/reload-plugins`, or start a new session, to turn the mod on.
    - Keep this folder where it is, because Claude loads the mod from it.
-   - The theme shows in the Claude desktop and mobile apps. Terminals and code editors don't draw themes.
-   - The trip? switch is above the prompt in the desktop app. On Linux it needs Python 3 and opens full screen in a browser. In the mobile app it is a link that opens in the phone's browser.
+   - The theme shows in the Claude desktop app. The iPhone app didn't draw mods when last tried. Terminals and code editors don't draw themes.
+   - The trip? switch is above the prompt in the desktop app. On Linux it needs Python 3 and opens full screen in a browser. On a phone, type `/trip` for a link that opens the visual in the browser.
 
 Change no files to install it. To remove it: `claude plugin uninstall glass-tiles@glass-tiles`.
 

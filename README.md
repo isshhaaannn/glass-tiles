@@ -35,10 +35,10 @@ In the Claude desktop app: click **+** next to the prompt box, then **Plugins**,
 | Desktop app on Windows | Yes, moving | Yes |
 | Desktop app on Mac | Yes, moving | Yes |
 | Desktop app on Linux | Yes, moving | Yes, full screen in a browser window |
-| Mobile app | Yes, as a still picture | Yes, as a link that opens in your phone's browser |
+| Mobile app | Not on iPhone when last tried (December 2026): the app didn't draw mods. Where it does, a still picture | Type `/trip` and tap the link it replies with. It opens in your phone's browser |
 | Terminal, VS Code and other editors | They don't draw themes, so nothing changes | Hidden |
 
-On a computer, trip? is also hidden when the session runs somewhere else, because the visual has to open on yours. The phone link works either way.
+On a computer, trip? is also hidden when the session runs somewhere else, because the visual has to open on yours. `/trip` works either way.
 
 ## trip?
 
@@ -55,7 +55,7 @@ Press the switch above the prompt. The app fades out and the tiles bloom into pa
 | Windows | Laid exactly over Claude by [`trip.cs`](hooks/trip.cs), built with the C# compiler that comes with Windows | Windows 10 or later, OpenGL 3.3 graphics |
 | Mac | [`trip.html`](hooks/trip.html) laid exactly over Claude by [`trip-mac.js`](hooks/trip-mac.js), which macOS runs itself | Tested on macOS 15 and 26 with Apple chips. Intel Macs should work too, but the visual hasn't been seen on one yet |
 | Linux | [`trip.html`](hooks/trip.html) full screen in your browser, opened by [`trip-linux.py`](hooks/trip-linux.py) | Python 3 and a browser with WebGL 2. Chrome, Chromium, Brave or Edge give the full-screen view; others open a tab |
-| Phone | [`trip.html`](hooks/trip.html) as a [web page](https://isshhaaannn.github.io/glass-tiles/) that GitHub hosts. Tap the switch to end it, then close the tab | A browser with WebGL 2. Tested at phone size on a computer, not yet on a real phone |
+| Phone | [`trip.html`](hooks/trip.html) as a [web page](https://isshhaaannn.github.io/glass-tiles/) that GitHub hosts. Tap the switch to end it, then close the tab | A browser with WebGL 2. Tested at phone size on a computer; `/trip` tested from an iPhone |
 
 ## Change the look
 

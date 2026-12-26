@@ -19,8 +19,15 @@ test('sets the whole look at the start, and draws the tiles on desktop', async (
     return { value: { isDrawn: true } } as any
   })
   on('session.start', (_, e) => ({ cwd: e.cwd }))
+  let command = ''
+  on('command.register', (_: any, e: any) => {
+    command = e.name
+    return { value: undefined } as any
+  })
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
 
+  expect(command).toBe('trip')
+  expect((await $.command.run({ command: 'trip' } as any)).text?.includes('https://isshhaaannn.github.io/glass-tiles/')).toBe(true)
   expect(sets).toBe(1) // a second set would mean the style was refused
   expect(look.backdrop.scene).toBe('tiles')
   expect(Object.keys(look.style).length).toBe(3)

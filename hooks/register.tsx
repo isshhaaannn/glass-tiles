@@ -177,8 +177,12 @@ export const register: Register = on => {
       $.ui.log(String(error)) // a build that doesn't take style still gets the rest
       await $.theme.set(LOOK)
     }
+    await $.command.register({ name: 'trip', description: 'Get the link to the trip? visual, for a phone', immediate: true })
     return next(e)
   })
+
+  // For phone apps that draw nothing of a mod's, so never ask for the link below.
+  on('command.run', { command: 'trip' }, () => ({ text: `Open trip? in your browser: ${WEB}`, isTextDisplayOnly: true }))
 
   on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
     if ((e.surface !== 'desktop' && e.surface !== 'mobile') || e.props.scene !== 'tiles') {
